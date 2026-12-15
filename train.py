@@ -154,21 +154,6 @@ net = embed_net(class_num=n_class)
 net.to(device)
 cudnn.benchmark = True
 
-if dataset == 'sysu':
-    model_path = "./baseline/sysu_p4_n6_lr_0.1_seed_23_best.t"
-if args.dataset == 'regdb':
-    model_path = './baseline/regdb_p4_n6_lr_0.1_seed_23_trial_{}_best.t'.format(args.trial)
-if dataset == 'llcm':
-    model_path = './baseline/llcm_'
-if os.path.isfile(model_path):
-    print('==> loading checkpoint {}'.format(model_path))
-    checkpoint = torch.load(model_path)
-    net.load_state_dict(checkpoint['net'], strict=False)
-    print('==> loaded checkpoint {}'
-          .format(model_path))
-
-assert os.path.isfile(model_path)
-
 criterion_id = nn.CrossEntropyLoss()
 # margin=0.45, gamma=64
 criterion_tri = TripletLoss_WRT()
