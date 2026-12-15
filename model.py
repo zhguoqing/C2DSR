@@ -139,8 +139,8 @@ class MAM(nn.Module):
         mask2 = self.channel_attention2(x2_)
         x2 = x2_ * mask2 + x2_IN
 
-        x1 = x1 * mask2
-        x2 = x2 * mask1
+        x1 = x1 * mask1
+        x2 = x2 * mask2
 
         x = torch.cat((x1, x2), 1)
 
