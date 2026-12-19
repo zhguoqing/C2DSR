@@ -40,7 +40,7 @@ python test.py --dataset llcm --resume 'model_path' --gpu 0 --img_h 384 --img_w 
 ```
 - `--dataset`：which dataset "sysu", "regdb" or "llcm".
 - `--gpu`：which gpu to run.
-- `--resume`：the saved model path.
+- `--resume`：Checkpoint filename or absolute path for SYSU-MM01 and LLCM evaluation.
 - `--img_h` / `--img_w`: the height or width of input images.
   - C2DSR*: 288 × 144.
   - C2DSR: 384 × 192.
