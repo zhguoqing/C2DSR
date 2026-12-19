@@ -5,7 +5,7 @@ import os
 
 # 对SYSU数据集进行一个序列化操作，转成npy文件。
 
-data_path = '/home/server/file/wanghairui/Datasets/SYSU-MM01/'
+data_path = '../Datasets/SYSU-MM01/'
 
 rgb_cameras = ['cam1', 'cam2', 'cam4', 'cam5']
 ir_cameras = ['cam3', 'cam6']
@@ -47,8 +47,10 @@ for img_path in files_ir:
     pid = int(img_path[-13:-9])
     pid_container.add(pid)
 pid2label = {pid: label for label, pid in enumerate(pid_container)}
-fix_image_width = 144
-fix_image_height = 288
+# fix_image_width = 144
+# fix_image_height = 288   # 对于C2DSR*
+fix_image_width = 192
+fix_image_height = 384    # 对于C2DSR
 
 
 def read_imgs(train_image):
