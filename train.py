@@ -50,18 +50,21 @@ os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
 set_seed(args.seed)
 
 dataset = args.dataset
-model_path = args.model_path + dataset + '/'
+
 if dataset == 'sysu':
     data_path = "../Datasets/SYSU-MM01/"
-    log_path = args.log_path + 'sysu_log/'
+    log_path = os.path.join(args.log_path, 'sysu_log')
     test_mode = [1, 2]  # thermal to visible
 elif dataset == 'regdb':
     data_path = "../Datasets/RegDB/"
-    log_path = args.log_path + 'regdb_log/'
+    log_path = os.path.join(args.log_path, 'regdb_log')
     # visible to thermal
     test_mode = [2, 1]
-    # thermal to visible
-    # test_mode = [1, 2]
+elif dataset == 'llcm':
+    data_path = '../Datasets/LLCM/'
+    log_path = os.path.join(args.log_path, 'llcm_log')
+    # visible to thermal
+    test_mode = [2, 1] 
 
 checkpoint_path = args.model_path
 
@@ -70,22 +73,13 @@ if not os.path.isdir(log_path):
 if not os.path.isdir(checkpoint_path):
     os.makedirs(checkpoint_path)
 
-# suffix = dataset
-#
-# File_name = log_path + suffix + '.log'
-# logging.basicConfig(level=logging.DEBUG, format='%(message)s', filename=File_name, filemode='a')
-# console = logging.StreamHandler()
-# console.setLevel(logging.INFO)
-# formatter = logging.Formatter('%(message)s')
-# console.setFormatter(formatter)
-# logging.getLogger('').addHandler(console)
-
 suffix = dataset
 suffix = suffix + '_p{}_n{}_lr_{}_seed_{}'.format(args.num_pos, args.batch_size, args.lr, args.seed)
 
 if dataset == 'regdb':
     suffix = suffix + '_trial_{}'.format(args.trial)
 
+suffix += '_h{}_w{}_e{}'.format(args.img_h, args.img_w, args.max_epoch)
 sys.stdout = Logger(log_path + suffix + '_os.txt')
 
 print("==========\nArgs:{}\n==========".format(args))
@@ -115,16 +109,22 @@ if dataset == 'sysu':
 
 elif dataset == 'regdb':
     # training set
-    trainset = RegDBData(data_path, args.trial)
+    trainset = RegDBData(data_path, args.trial, args=args)
     # generate the idx of each person identity
     color_pos, thermal_pos = GenIdx(trainset.train_color_label, trainset.train_thermal_label)
 
     # testing set(visible to thermal)
-    # query_img, query_label = process_test_regdb(data_path, trial=args.trial, modal='visible')
-    # gall_img, gall_label = process_test_regdb(data_path, trial=args.trial, modal='thermal')
-    # (thermal to visible)
-    query_img, query_label = process_test_regdb(data_path, trial=args.trial, modal='thermal')
-    gall_img, gall_label = process_test_regdb(data_path, trial=args.trial, modal='visible')
+    query_img, query_label = process_test_regdb(data_path, trial=args.trial, modal='visible')
+    gall_img, gall_label = process_test_regdb(data_path, trial=args.trial, modal='thermal')
+
+elif dataset == 'llcm':
+    trainset = LLCMData(data_path, args.trial, args=args)
+    # generate the idx of each person identity
+    color_pos, thermal_pos = GenIdx(trainset.train_color_label, trainset.train_thermal_label)
+
+    # testing set
+    query_img, query_label, query_cam = process_query_llcm(data_path, mode=test_mode[1])
+    gall_img, gall_label, gall_cam = process_gallery_llcm(data_path, mode=test_mode[0], trial=0)
 
 gallset = TestData(gall_img, gall_label, transform=transform_test, img_size=(args.img_w, args.img_h))
 queryset = TestData(query_img, query_label, transform=transform_test, img_size=(args.img_w, args.img_h))
