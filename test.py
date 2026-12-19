@@ -52,15 +52,17 @@ elif dataset == 'regdb':
     n_class = 206
     # visible to thermal
     test_mode = [2, 1]
-    # thermal to visible
-    # test_mode = [1, 2]
+elif dataset =='llcm':
+    data_path = '../Datasets/LLCM/'
+    n_class = 713
+    # visible to thermal
+    test_mode = [2, 1]
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 best_acc = 0  # best test accuracy
 start_epoch = 0
 print('==> Building model..')
 net = embed_net(class_num=n_class)
-# net = nn.DataParallel(net)
 net.to(device)
 cudnn.benchmark = True
 
@@ -83,13 +85,11 @@ transform_test = transforms.Compose([
 
 end = time.time()
 
-
 def fliplr(img):
     '''flip horizontal'''
     inv_idx = torch.arange(img.size(3) - 1, -1, -1).long()  # N x C x H x W
     img_flip = img.index_select(3, inv_idx)
     return img_flip
-
 
 def extract_gall_feat(gall_loader):
     net.eval()
@@ -146,8 +146,8 @@ def extract_query_feat(query_loader):
     print('Extracting Time:\t {:.3f}'.format(time.time() - start))
     return query_feat_pool1, query_feat_pool2, query_feat_fc1, query_feat_fc2
 
-
 checkpoint_path = args.model_path
+
 if dataset == 'sysu':
     print('==> Resuming from checkpoint..')
     if len(args.resume) > 0:
@@ -199,6 +199,108 @@ if dataset == 'sysu':
         cmc_pool, mAP_pool, mINP_pool = eval_sysu(-distmat_pool, query_label, gall_label, query_cam, gall_cam)
         cmc_fc, mAP_fc, mINP_fc = eval_sysu(-distmat_fc, query_label, gall_label, query_cam, gall_cam)
         cmc_pf, mAP_pf, mINP_pf = eval_sysu(-distmat_pf, query_label, gall_label, query_cam, gall_cam)
+        if trial == 0:
+            all_cmc_pool = cmc_pool
+            all_mAP_pool = mAP_pool
+            all_mINP_pool = mINP_pool
+
+            all_cmc_fc = cmc_fc
+            all_mAP_fc = mAP_fc
+            all_mINP_fc = mINP_fc
+
+            all_cmc_pf = cmc_pf
+            all_mAP_pf = mAP_pf
+            all_mINP_pf = mINP_pf
+
+        else:
+            all_cmc_pool = all_cmc_pool + cmc_pool
+            all_mAP_pool = all_mAP_pool + mAP_pool
+            all_mINP_pool = all_mINP_pool + mINP_pool
+
+            all_cmc_fc = all_cmc_fc + cmc_fc
+            all_mAP_fc = all_mAP_fc + mAP_fc
+            all_mINP_fc = all_mINP_fc + mINP_fc
+
+            all_cmc_pf = all_cmc_pf + cmc_pf
+            all_mAP_pf = all_mAP_pf + mAP_pf
+            all_mINP_pf = all_mINP_pf + mINP_pf
+
+        print('Test Trial: {}'.format(trial))
+        print(
+            'POOL:   Rank-1: {:.2%} | Rank-5: {:.2%} | Rank-10: {:.2%}| Rank-20: {:.2%}| mAP: {:.2%}| mINP: {:.2%}'.format(
+                cmc_pool[0], cmc_pool[4], cmc_pool[9], cmc_pool[19], mAP_pool, mINP_pool))
+        print(
+            'FC:   Rank-1: {:.2%} | Rank-5: {:.2%} | Rank-10: {:.2%}| Rank-20: {:.2%}| mAP: {:.2%}| mINP: {:.2%}'.format(
+                cmc_fc[0], cmc_fc[4], cmc_fc[9], cmc_fc[19], mAP_fc, mINP_fc))
+        print(
+            'PF:   Rank-1: {:.2%} | Rank-5: {:.2%} | Rank-10: {:.2%}| Rank-20: {:.2%}| mAP: {:.2%}| mINP: {:.2%}'.format(
+                cmc_pf[0], cmc_pf[4], cmc_pf[9], cmc_pf[19], mAP_pf, mINP_pf))
+
+if dataset == 'llcm':
+    print('==> Resuming from checkpoint..')
+    if len(args.resume) > 0:
+        model_path = checkpoint_path + args.resume
+        if os.path.isfile(model_path):
+            print('==> loading checkpoint {}'.format(args.resume))
+            checkpoint = torch.load(model_path)
+            net.load_state_dict(checkpoint['net'])
+            print('==> loaded checkpoint {} (epoch {})'
+                  .format(args.resume, checkpoint['epoch']))
+        else:
+            print('==> no checkpoint found at {}'.format(args.resume))
+
+    # testing set
+    query_img, query_label, query_cam = process_query_llcm(data_path, mode=test_mode[1])
+    gall_img, gall_label, gall_cam = process_gallery_llcm(data_path, mode=test_mode[0], trial=0)
+
+    nquery = len(query_label)
+    ngall = len(gall_label)
+    print("Dataset statistics:")
+    print("  ------------------------------")
+    print("  subset   | # ids | # images")
+    print("  ------------------------------")
+    print("  query    | {:5d} | {:8d}".format(len(np.unique(query_label)), nquery))
+    print("  gallery  | {:5d} | {:8d}".format(len(np.unique(gall_label)), ngall))
+    print("  ------------------------------")
+
+    queryset = TestData(query_img, query_label, transform=transform_test, img_size=(args.img_w, args.img_h))
+    query_loader = data.DataLoader(queryset, batch_size=args.test_batch, shuffle=False, num_workers=4)
+    print('Data Loading Time:\t {:.3f}'.format(time.time() - end))
+
+    query_feat_pool1, query_feat_pool2, query_feat_fc1, query_feat_fc2 = extract_query_feat(query_loader)
+    for trial in range(10):
+        gall_img, gall_label, gall_cam = process_gallery_llcm(data_path, mode=test_mode[0], trial=trial)
+
+        trial_gallset = TestData(gall_img, gall_label, transform=transform_test, img_size=(args.img_w, args.img_h))
+        trial_gall_loader = data.DataLoader(trial_gallset, batch_size=args.test_batch, shuffle=False, num_workers=4)
+
+        gall_feat_pool1, gall_feat_pool2, gall_feat_fc1, gall_feat_fc2 = extract_gall_feat(trial_gall_loader)
+
+        if test_mode == [1, 2]:
+            distmat_pool1 = np.matmul(query_feat_pool1, np.transpose(gall_feat_pool1))
+            distmat_pool2 = np.matmul(query_feat_pool2, np.transpose(gall_feat_pool2))
+            distmat_fc1 = np.matmul(query_feat_fc1, np.transpose(gall_feat_fc1))
+            distmat_fc2 = np.matmul(query_feat_fc2, np.transpose(gall_feat_fc2))
+            distmat_pool = distmat_pool1 + distmat_pool2
+            distmat_fc = distmat_fc1 + distmat_fc2
+            distmat_pf = distmat_pool + distmat_fc
+    
+            cmc_pool, mAP_pool, mINP_pool = eval_llcm(-distmat_pool, query_label, gall_label, query_cam, gall_cam)
+            cmc_fc, mAP_fc, mINP_fc = eval_llcm(-distmat_fc, query_label, gall_label, query_cam, gall_cam)
+            cmc_pf, mAP_pf, mINP_pf = eval_llcm(-distmat_pf, query_label, gall_label, query_cam, gall_cam)
+        else:
+            distmat_pool1 = np.matmul(gall_feat_pool1, np.transpose(query_feat_pool1))
+            distmat_pool2 = np.matmul(gall_feat_pool2, np.transpose(query_feat_pool2))
+            distmat_fc1 = np.matmul(gall_feat_fc1, np.transpose(query_feat_fc1))
+            distmat_fc2 = np.matmul(gall_feat_fc2, np.transpose(query_feat_fc2))
+            distmat_pool = distmat_pool1 + distmat_pool2
+            distmat_fc = distmat_fc1 + distmat_fc2
+            distmat_pf = distmat_pool + distmat_fc
+    
+            cmc_pool, mAP_pool, mINP_pool = eval_llcm(-distmat_pool, gall_label, query_label, gall_cam, query_cam)
+            cmc_fc, mAP_fc, mINP_fc = eval_llcm(-distmat_fc, gall_label, query_label, gall_cam, query_cam)
+            cmc_pf, mAP_pf, mINP_pf = eval_llcm(-distmat_pf, gall_label, query_label, gall_cam, query_cam)
+
         if trial == 0:
             all_cmc_pool = cmc_pool
             all_mAP_pool = mAP_pool
