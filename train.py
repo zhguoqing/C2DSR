@@ -11,9 +11,9 @@ import torch.utils.data as data
 import torchvision
 import torch.nn.functional as F
 import torchvision.transforms as transforms
-from data_loader import SYSUData, RegDBData, TestData
 from data_manager import *
-from eval_metrics import eval_sysu, eval_regdb
+from data_loader import SYSUData, RegDBData, LLCMData, TestData
+from eval_metrics import eval_sysu, eval_regdb, eval_llcm
 from utils import *
 from model import embed_net
 from loss import TripletLoss_WRT, MMDLoss
@@ -22,7 +22,7 @@ from torch.cuda.amp import autocast, GradScaler
 import os
 
 parser = argparse.ArgumentParser(description='PyTorch Cross-Modality Training')
-parser.add_argument('--dataset', default='sysu', help='dataset name: regdb or sysu')
+parser.add_argument('--dataset', default='sysu', help='dataset name: regdb, sysu or llcm')
 parser.add_argument('--lr', default=0.1, type=float, help='learning rate, 0.00035 for adam, 0.0007for adamw')
 parser.add_argument('--model_path', default='save_model/', type=str, help='model save path')
 parser.add_argument('--save_epoch', default=20, type=int, metavar='s', help='save model every 10 epochs')
@@ -41,7 +41,7 @@ parser.add_argument('--gpu', default='0', type=str, help='gpu device ids for CUD
 parser.add_argument('--pool_dim', default=2048)
 parser.add_argument('--decay_step', default=16)
 parser.add_argument('--warm_up_epoch', default=8, type=int)
-parser.add_argument('--max_epoch', default=100)
+parser.add_argument('--max_epoch', default=100, type=int)
 parser.add_argument('--rerank', default='no', type=str)
 parser.add_argument('--dim', default=2048, type=int)
 
