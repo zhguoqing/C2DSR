@@ -382,18 +382,6 @@ def test(epoch):
         distmat_fc = distmat_fc1 + distmat_fc2
         distmat_pf = distmat_pool + distmat_fc
 
-        # if args.rerank == 'r':
-        #     print('reranking.....')
-        #     distmat = random_walk(query_feat, gall_feat)
-        #     distmat_att = random_walk(query_feat_att, gall_feat_att)
-        # elif args.rerank == 'k':
-        #     print('reranking.....')
-        #     distmat = k_reciprocal(query_feat, gall_feat)
-        #     distmat_att = k_reciprocal(query_feat_att, gall_feat_att)
-        # else:
-        #     distmat = -np.matmul(query_feat, np.transpose(gall_feat))
-        #     distmat_att = -np.matmul(query_feat_att, np.transpose(gall_feat_att))
-
         # evaluation
         if dataset == 'regdb':
             cmc_pool, mAP_pool, mINP_pool = eval_regdb(-distmat_pool, query_label, gall_label)
@@ -403,6 +391,10 @@ def test(epoch):
             cmc_pool, mAP_pool, mINP_pool = eval_sysu(-distmat_pool, query_label, gall_label, query_cam, gall_cam)
             cmc_fc, mAP_fc, mINP_fc = eval_sysu(-distmat_fc, query_label, gall_label, query_cam, gall_cam)
             cmc_pf, mAP_pf, mINP_pf = eval_sysu(-distmat_pf, query_label, gall_label, query_cam, gall_cam)
+        elif dataset == 'llcm':
+            cmc_pool, mAP_pool, mINP_pool = eval_llcm(-distmat_pool, query_label, gall_label, query_cam, gall_cam)
+            cmc_fc, mAP_fc, mINP_fc = eval_llcm(-distmat_fc, query_label, gall_label, query_cam, gall_cam)
+            cmc_pf, mAP_pf, mINP_pf = eval_llcm(-distmat_pf, query_label, gall_label, query_cam, gall_cam)
         print('Evaluation Time:\t {:.3f}'.format(time.time() - start))
 
     return cmc_pool, mAP_pool, mINP_pool, cmc_fc, mAP_fc, mINP_fc, cmc_pf, mAP_pf, mINP_pf
