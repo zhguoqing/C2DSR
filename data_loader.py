@@ -8,7 +8,6 @@ import math
 
 class SYSUData(data.Dataset):
     def __init__(self, data_dir, args, transform=None, colorIndex=None, thermalIndex=None):
-        # data_dir = '../vt_reid_model/data/SYSU-MM01/'
         # Load training images (path) and labels
         train_color_image = np.load(data_dir + 'train_rgb_resized_img.npy')
         self.train_color_label = np.load(data_dir + 'train_rgb_resized_label.npy')
@@ -61,9 +60,8 @@ class SYSUData(data.Dataset):
 
 
 class RegDBData(data.Dataset):
-    def __init__(self, data_dir, trial, transform=None, colorIndex=None, thermalIndex=None):
+    def __init__(self, data_dir, trial, transform=None, colorIndex=None, thermalIndex=None, args=None):
         # Load training images (path) and labels
-        # data_dir = '../Datasets/RegDB/'
         train_color_list = data_dir + 'idx/train_visible_{}'.format(trial) + '.txt'
         train_thermal_list = data_dir + 'idx/train_thermal_{}'.format(trial) + '.txt'
 
@@ -73,7 +71,7 @@ class RegDBData(data.Dataset):
         train_color_image = []
         for i in range(len(color_img_file)):
             img = Image.open(data_dir + color_img_file[i])
-            img = img.resize((144, 288), Image.ANTIALIAS)
+            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_color_image.append(pix_array)
         train_color_image = np.array(train_color_image)
@@ -81,7 +79,7 @@ class RegDBData(data.Dataset):
         train_thermal_image = []
         for i in range(len(thermal_img_file)):
             img = Image.open(data_dir + thermal_img_file[i])
-            img = img.resize((144, 288), Image.ANTIALIAS)
+            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_thermal_image.append(pix_array)
         train_thermal_image = np.array(train_thermal_image)
@@ -102,7 +100,7 @@ class RegDBData(data.Dataset):
         self.transform_thermal = transforms.Compose([
             transforms.ToPILImage(),
             transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
+            transforms.RandomCrop((args.img_h, args.img_w)),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
             transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
@@ -113,23 +111,12 @@ class RegDBData(data.Dataset):
         self.transform_color = transforms.Compose([
             transforms.ToPILImage(),
             transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
+            transforms.RandomCrop((args.img_h, args.img_w)),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
             transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
             normalize])
             # ChannelRandomErasing(probability=0.5)])
-
-        self.transform_color1 = transforms.Compose([
-            transforms.ToPILImage(),
-            transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
-            normalize])
-            # ChannelRandomErasing(probability=0.5),
-            # ChannelExchange(gray=2)])
 
     def __getitem__(self, index):
 
@@ -138,12 +125,11 @@ class RegDBData(data.Dataset):
         img2, target2 = self.train_thermal_image[self.tIndex[index]], self.train_thermal_label[
             self.tIndex[index]]
 
-        img1_0 = self.transform_color(img1)
-        img1_1 = self.transform_color1(img1)
+        img1 = self.transform_color(img1)
         img2 = self.transform_thermal(img2)
 
         # color color1 thermal1,
-        return img1_0, img1_1, img2, target1, target2
+        return img1, img2, target1, target2
 
     def __len__(self):
         return len(self.train_color_label)
@@ -171,7 +157,7 @@ class TestData(data.Dataset):
         return len(self.test_image)
 
 class LLCMData(data.Dataset):
-    def __init__(self, data_dir, trial, transform=None, colorIndex=None, thermalIndex=None):
+    def __init__(self, data_dir, trial, transform=None, colorIndex=None, thermalIndex=None, args=None):
         # Load training images (path) and labels
         train_color_list = data_dir + 'idx/train_vis.txt'
         train_thermal_list = data_dir + 'idx/train_nir.txt'
@@ -182,7 +168,7 @@ class LLCMData(data.Dataset):
         train_color_image = []
         for i in range(len(color_img_file)):
             img = Image.open(data_dir + color_img_file[i])
-            img = img.resize((144, 288), Image.ANTIALIAS)
+            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_color_image.append(pix_array)
         train_color_image = np.array(train_color_image)
@@ -190,10 +176,9 @@ class LLCMData(data.Dataset):
         train_thermal_image = []
         for i in range(len(thermal_img_file)):
             img = Image.open(data_dir + thermal_img_file[i])
-            img = img.resize((144, 288), Image.ANTIALIAS)
+            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_thermal_image.append(pix_array)
-            # print(pix_array.shape)
         train_thermal_image = np.array(train_thermal_image)
 
         # BGR to RGB
@@ -212,35 +197,19 @@ class LLCMData(data.Dataset):
         self.transform_thermal = transforms.Compose([
             transforms.ToPILImage(),
             transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
+            transforms.RandomCrop((args.img_h, args.img_w)),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
             transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
             normalize])
-            # ChannelRandomErasing(probability=0.5),
-            # ChannelAdapGray(probability=0.5)])
-
         self.transform_color = transforms.Compose([
             transforms.ToPILImage(),
             transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
-            transforms.RandomHorizontalFlip(),
-            # transforms.RandomGrayscale(p = 0.1),
-            transforms.ToTensor(),
-            transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
-            normalize])
-            # ChannelRandomErasing(probability=0.5)])
-
-        self.transform_color1 = transforms.Compose([
-            transforms.ToPILImage(),
-            transforms.Pad(10),
-            transforms.RandomCrop((288, 144)),
+            transforms.RandomCrop((args.img_h, args.img_w)),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
             transforms.RandomErasing(p=0.5, value=(0.4914, 0.4822, 0.4465)),
             normalize])
-            # ChannelRandomErasing(probability=0.5),
-            # ChannelExchange(gray=2)])
 
     def __getitem__(self, index):
 
@@ -253,11 +222,10 @@ class LLCMData(data.Dataset):
         img2 = self.transform(img2)
         """
 
-        img1_0 = self.transform_color(img1)
-        img1_1 = self.transform_color1(img1)
+        img1 = self.transform_color(img1)
         img2 = self.transform_thermal(img2)
 
-        return img1_0, img1_1, img2, target1, target2
+        return img1, img2, target1, target2
 
         # return img1, img2, target1, target2
 
