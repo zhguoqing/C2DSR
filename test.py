@@ -18,8 +18,7 @@ parser.add_argument('--lr', default=0.1, type=float, help='learning rate, 0.0003
 parser.add_argument('--model_path', default='save_model/', type=str, help='model save path')
 parser.add_argument('--save_epoch', default=20, type=int, metavar='s', help='save model every 10 epochs')
 parser.add_argument('--log_path', default='log/', type=str, help='log save path')
-parser.add_argument('--resume', '-r', default='sysu_p4_n6_lr_0.1_seed_23_best.t', type=str,
-                    help='resume from checkpoint')
+parser.add_argument('--resume', '-r', default='', type=str, help='resume from checkpoint')
 parser.add_argument('--workers', default=8, type=int, metavar='N', help='number of data loading workers (default: 4)')
 parser.add_argument('--img_w', default=192, type=int, metavar='imgw', help='img width')
 parser.add_argument('--img_h', default=384, type=int, metavar='imgh', help='img height')
@@ -167,8 +166,7 @@ def load_checkpoint(trial=None):
 
 if dataset == 'sysu':
     print('==> Resuming from checkpoint..')
-    if len(args.resume) > 0:
-        load_checkpoint()
+    load_checkpoint()
 
     # testing set
     query_img, query_label, query_cam = process_query_sysu(data_path, mode=args.mode)
@@ -247,8 +245,7 @@ if dataset == 'sysu':
 
 if dataset == 'llcm':
     print('==> Resuming from checkpoint..')
-    if len(args.resume) > 0:  
-        load_checkpoint()
+    load_checkpoint()
 
     # testing set
     query_img, query_label, query_cam = process_query_llcm(data_path, mode=test_mode[1])
