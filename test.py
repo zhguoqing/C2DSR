@@ -167,7 +167,8 @@ def load_checkpoint(trial=None):
 
 if dataset == 'sysu':
     print('==> Resuming from checkpoint..')
-    load_checkpoint()
+    if len(args.resume) > 0:
+        load_checkpoint()
 
     # testing set
     query_img, query_label, query_cam = process_query_sysu(data_path, mode=args.mode)
@@ -246,7 +247,8 @@ if dataset == 'sysu':
 
 if dataset == 'llcm':
     print('==> Resuming from checkpoint..')
-    load_checkpoint()
+    if len(args.resume) > 0:  
+        load_checkpoint()
 
     # testing set
     query_img, query_label, query_cam = process_query_llcm(data_path, mode=test_mode[1])
@@ -327,20 +329,7 @@ if dataset == 'llcm':
 elif dataset == 'regdb':
     for trial in range(10):
         test_trial = trial + 1
-        resume = 'regdb_p4_n6_lr_0.1_seed_23_trial_{}_best.t'.format(test_trial)
-        model_path = checkpoint_path + resume
-        if os.path.isfile(model_path):
-            print('==> loading checkpoint {}'.format(resume))
-            checkpoint = torch.load(model_path)
-            net.load_state_dict(checkpoint['net'])
-            print('==> loaded checkpoint {} (epoch {})'.format(resume, checkpoint['epoch']))
-        else:
-            print('==> no checkpoint found at {}'.format(resume))
-
-        # training set
-        # trainset = RegDBData(data_path, test_trial, transform=transform_train)
-        # generate the idx of each person identity
-        # color_pos, thermal_pos = GenIdx(trainset.train_color_label, trainset.train_thermal_label)
+        load_checkpoint(trial=test_trial)
 
         # testing set   v-t
         query_img, query_label = process_test_regdb(data_path, trial=test_trial, modal='visible')
