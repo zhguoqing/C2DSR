@@ -46,4 +46,5 @@ python test.py --dataset llcm --resume 'model_path' --gpu 0 --img_h 384 --img_w 
   - C2DSR: 384 × 192.
 - `--mode`: Search mode for SYSU-MM01 (`all` or `indoor`).
 - `--tvsearch`: Retrieval direction for RegDB and LLCM (`0`: VIS-to-IR; `1`: IR-to-VIS).
+  
 For SYSU-MM01, prepare the preprocessed training images at the corresponding input resolution before training.
