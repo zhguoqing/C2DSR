@@ -71,7 +71,7 @@ class RegDBData(data.Dataset):
         train_color_image = []
         for i in range(len(color_img_file)):
             img = Image.open(data_dir + color_img_file[i])
-            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
+            img = img.resize((args.img_w, args.img_h), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_color_image.append(pix_array)
         train_color_image = np.array(train_color_image)
@@ -79,7 +79,7 @@ class RegDBData(data.Dataset):
         train_thermal_image = []
         for i in range(len(thermal_img_file)):
             img = Image.open(data_dir + thermal_img_file[i])
-            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
+            img = img.resize((args.img_w, args.img_h), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_thermal_image.append(pix_array)
         train_thermal_image = np.array(train_thermal_image)
@@ -168,7 +168,7 @@ class LLCMData(data.Dataset):
         train_color_image = []
         for i in range(len(color_img_file)):
             img = Image.open(data_dir + color_img_file[i])
-            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
+            img = img.resize((args.img_w, args.img_h), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_color_image.append(pix_array)
         train_color_image = np.array(train_color_image)
@@ -176,7 +176,7 @@ class LLCMData(data.Dataset):
         train_thermal_image = []
         for i in range(len(thermal_img_file)):
             img = Image.open(data_dir + thermal_img_file[i])
-            img = img.resize((args.img_h, args.img_w), Image.ANTIALIAS)
+            img = img.resize((args.img_w, args.img_h), Image.ANTIALIAS)
             pix_array = np.array(img)
             train_thermal_image.append(pix_array)
         train_thermal_image = np.array(train_thermal_image)
